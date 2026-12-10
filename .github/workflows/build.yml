@@ -46,7 +46,7 @@ jobs:
             node_modules
           key: dependencies-${{ github.sha }}
       - name: Run tests
-        run: npm run test
+        run: npm run test && python3 -m unittest discover -s test -p '*_test.py'
 
   deploy:
     name: Deploy

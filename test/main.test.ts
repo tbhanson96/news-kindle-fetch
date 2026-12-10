@@ -94,10 +94,12 @@ describe('atlantic', () => {
         expect(outputFile).toMatch(/^out\/\d+-\d+-\d+-atlantic\.epub$/);
         expect(execFileMock).toHaveBeenCalledWith(
             'ebook-convert',
-            ['atlantic.recipe', outputFile],
+            ['atlantic.recipe', outputFile, '--epub-version', '3'],
             { maxBuffer: 2 * 1024 * 1024 },
             expect.any(Function),
         );
+        expect(execFileMock).toHaveBeenNthCalledWith(2, 'calibre-debug',
+            ['-e', 'scripts/normalize-atlantic-epub.py', '--', outputFile], expect.any(Function));
     });
     it('stops on conversion failure instead of returning a path for upload', async () => {
         execFileMock.mockImplementation((...args: any[]) => args.at(-1)(new Error('conversion failed')));
