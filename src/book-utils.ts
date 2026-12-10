@@ -2,7 +2,7 @@ import { Calibre } from 'node-calibre';
 import nodemailer from 'nodemailer';
 import path from 'path';
 import { readFile } from 'fs/promises';
-import { exec } from 'child_process';
+import { exec, execFile } from 'child_process';
 import util from 'util';
 import SMTPTransport from 'nodemailer/lib/smtp-transport';
 
@@ -44,11 +44,14 @@ const economist = async () => {
  * Run The Atlantic calibre recipe.
  */
 const atlantic = async () => {
-    const calibre = new Calibre({ log: true });
     const { outputFile, fileDate } = getFileInfo('atlantic');
     console.log(`Starting fetch of latest ${fileDate} Atlantic issue...`);
     // Propagate conversion failures so an older issue is never uploaded as today's issue.
-    await calibre.run("ebook-convert", ['atlantic.recipe', outputFile]);
+    // node-calibre rejects any stderr, including successful Camoufox diagnostics.
+    // execFile uses the exit status, and passes arguments without a shell.
+    await util.promisify(execFile)('ebook-convert', ['atlantic.recipe', outputFile], {
+        maxBuffer: 2 * 1024 * 1024,
+    });
     return outputFile;
 }
 
