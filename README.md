@@ -69,3 +69,40 @@ The Dockerfile declares placeholders for both delivery methods. Provide real cre
 | `OAUTH_ID` | Email delivery | Gmail OAuth client ID used for direct email delivery. |
 | `OAUTH_SECRET` | Email delivery | Gmail OAuth client secret used for direct email delivery. |
 | `OAUTH_REFRESH_TOKEN` | Email delivery | Gmail OAuth refresh token used for direct email delivery. |
+
+## Atlantic recipe and runtime
+
+`atlantic.recipe` is the official **magazine** recipe (`web_version = False`),
+including its optional `date` edition selector. It is copied unchanged from
+[`recipes/atlantic.recipe`](https://github.com/kovidgoyal/calibre/blob/182586798c383ce136c17a499a79c883e7e0ce04/recipes/atlantic.recipe)
+at upstream master `182586798c383ce136c17a499a79c883e7e0ce04`.
+The last commit modifying this recipe is
+`9986d6ea35546b55d09051ec967544e0df84ceb3` (2026-10-28).
+
+The pinned Calibre 9.20.0 base supplies `calibre.web.automate.bot_check` and
+Camoufox support; the previous deployed 9.12.0 image cannot run this recipe.
+The image preinstalls Camoufox and Browserforge data under `/opt/calibre-data`,
+outside the base image's ephemeral `/config` volume. Calibre can update these
+dependencies on use; outbound access to their download hosts is required. No separate Playwright/pip installation is
+needed. Atlantic conversion errors stop delivery rather than uploading a stale
+or missing file.
+
+The existing API delivery endpoint and runtime environment file remain in use.
+No Atlantic subscription login or cookie was configured in the original job;
+updating this recipe does not establish a subscription session. Do not put
+subscription secrets in a recipe, image, command line, or build log.
+
+To repeat conversion and local EPUB checks without sending email or uploading:
+
+```bash
+npm run build:prod
+podman build -t localhost/news-kindle-fetch:check .
+mkdir -p out
+podman run --rm -v "$PWD/out:/opt/app/out" --entrypoint ebook-convert \
+  localhost/news-kindle-fetch:check atlantic.recipe out/atlantic.epub
+python3 scripts/validate-epub.py out/atlantic.epub
+```
+
+The validator checks ZIP integrity, EPUB mimetype placement, XML, manifest and
+spine references, and substantive article text. It is not a full EPUBCheck
+conformance test or proof of subscription authorization; check those separately.
