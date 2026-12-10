@@ -1,17 +1,17 @@
 import { readFile } from 'fs/promises';
-import { Calibre } from 'node-calibre';
+import { execFile } from 'child_process';
 import { atlantic, uploadEpubs } from '../src/book-utils';
 
 jest.mock('fs/promises', () => ({
     readFile: jest.fn(),
 }));
-jest.mock('node-calibre', () => ({
-    Calibre: jest.fn(),
+jest.mock('child_process', () => ({
+    ...jest.requireActual('child_process'),
+    execFile: jest.fn(),
 }));
 
 const readFileMock = readFile as jest.MockedFunction<typeof readFile>;
-const calibreMock = Calibre as jest.MockedClass<typeof Calibre>;
-const calibreRunMock = jest.fn();
+const execFileMock = execFile as unknown as jest.Mock;
 const fetchMock = jest.fn();
 
 describe('uploadEpubs', () => {
@@ -85,23 +85,22 @@ describe('uploadEpubs', () => {
 describe('atlantic', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        calibreMock.mockImplementation(() => ({
-            run: calibreRunMock,
-        } as unknown as Calibre));
-        calibreRunMock.mockResolvedValue(undefined);
+        execFileMock.mockImplementation((...args: any[]) => args.at(-1)(null, 'converted', 'Camoufox diagnostic'));
     });
 
-    it('generates an EPUB using the Atlantic recipe', async () => {
+    it('accepts successful conversion with browser diagnostics on stderr', async () => {
         const outputFile = await atlantic();
 
         expect(outputFile).toMatch(/^out\/\d+-\d+-\d+-atlantic\.epub$/);
-        expect(calibreRunMock).toHaveBeenCalledWith(
+        expect(execFileMock).toHaveBeenCalledWith(
             'ebook-convert',
             ['atlantic.recipe', outputFile],
+            { maxBuffer: 2 * 1024 * 1024 },
+            expect.any(Function),
         );
     });
     it('stops on conversion failure instead of returning a path for upload', async () => {
-        calibreRunMock.mockRejectedValue(new Error('conversion failed'));
+        execFileMock.mockImplementation((...args: any[]) => args.at(-1)(new Error('conversion failed')));
         await expect(atlantic()).rejects.toThrow('conversion failed');
     });
 

@@ -85,7 +85,8 @@ The image preinstalls Camoufox and Browserforge data under `/opt/calibre-data`,
 outside the base image's ephemeral `/config` volume. Calibre can update these
 dependencies on use; outbound access to their download hosts is required. No separate Playwright/pip installation is
 needed. Atlantic conversion errors stop delivery rather than uploading a stale
-or missing file.
+or missing file. Atlantic uses a process exit status check because Camoufox
+writes nonfatal diagnostics to stderr, which `node-calibre` treats as failure.
 
 The existing API delivery endpoint and runtime environment file remain in use.
 No Atlantic subscription login or cookie was configured in the original job;
