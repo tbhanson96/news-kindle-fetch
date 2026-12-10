@@ -100,4 +100,9 @@ describe('atlantic', () => {
             ['atlantic.recipe', outputFile],
         );
     });
+    it('stops on conversion failure instead of returning a path for upload', async () => {
+        calibreRunMock.mockRejectedValue(new Error('conversion failed'));
+        await expect(atlantic()).rejects.toThrow('conversion failed');
+    });
+
 });

@@ -46,17 +46,9 @@ const economist = async () => {
 const atlantic = async () => {
     const calibre = new Calibre({ log: true });
     const { outputFile, fileDate } = getFileInfo('atlantic');
-    try {
-        console.log(`Starting fetch of latest ${fileDate} Atlantic issue...`);
-        await calibre.run("ebook-convert",
-            [
-                'atlantic.recipe',
-                outputFile,
-            ],
-        );
-    } catch (err) {
-        console.log('Error occured:', err);
-    }
+    console.log(`Starting fetch of latest ${fileDate} Atlantic issue...`);
+    // Propagate conversion failures so an older issue is never uploaded as today's issue.
+    await calibre.run("ebook-convert", ['atlantic.recipe', outputFile]);
     return outputFile;
 }
 
