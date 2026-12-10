@@ -85,7 +85,9 @@ The image preinstalls Camoufox and Browserforge data under `/opt/calibre-data`,
 outside the base image's ephemeral `/config` volume. Calibre can update these
 dependencies on use; outbound access to their download hosts is required. No separate Playwright/pip installation is
 needed. Atlantic conversion errors stop delivery rather than uploading a stale
-or missing file. Atlantic uses a process exit status check because Camoufox
+or missing file. Atlantic requests EPUB 3 so retained HTML5 article markup is valid,
+then repairs Calibre's empty final next-article link with a local packaging helper.
+The upstream recipe remains unchanged. Atlantic uses a process exit status check because Camoufox
 writes nonfatal diagnostics to stderr, which `node-calibre` treats as failure.
 
 The existing API delivery endpoint and runtime environment file remain in use.
@@ -100,7 +102,8 @@ npm run build:prod
 podman build -t localhost/news-kindle-fetch:check .
 mkdir -p out
 podman run --rm -v "$PWD/out:/opt/app/out" --entrypoint ebook-convert \
-  localhost/news-kindle-fetch:check atlantic.recipe out/atlantic.epub
+  localhost/news-kindle-fetch:check atlantic.recipe out/atlantic.epub --epub-version 3
+python3 scripts/normalize-atlantic-epub.py out/atlantic.epub
 python3 scripts/validate-epub.py out/atlantic.epub
 ```
 

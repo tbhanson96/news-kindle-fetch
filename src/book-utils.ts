@@ -49,9 +49,12 @@ const atlantic = async () => {
     // Propagate conversion failures so an older issue is never uploaded as today's issue.
     // node-calibre rejects any stderr, including successful Camoufox diagnostics.
     // execFile uses the exit status, and passes arguments without a shell.
-    await util.promisify(execFile)('ebook-convert', ['atlantic.recipe', outputFile], {
+    await util.promisify(execFile)('ebook-convert', ['atlantic.recipe', outputFile, '--epub-version', '3'], {
         maxBuffer: 2 * 1024 * 1024,
     });
+    await util.promisify(execFile)('calibre-debug', [
+        '-e', 'scripts/normalize-atlantic-epub.py', '--', outputFile,
+    ]);
     return outputFile;
 }
 
